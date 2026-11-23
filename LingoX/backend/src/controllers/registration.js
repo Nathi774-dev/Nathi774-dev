@@ -3,10 +3,10 @@ const jwt = require("jsonwebtoken")
 
 const registerUser = async (req, res) => {
     try {
-        const { name, email, password } = req.body
+        const { username, email, password } = req.body
 
         // 1. Validate fields
-        if (!name || !email || !password) {
+        if (!username || !email || !password) {
             return res.status(400).json({
                 success: false,
                 message: "Please provide username, email or password"
@@ -14,7 +14,7 @@ const registerUser = async (req, res) => {
         }
 
         // 2. Validate each input field to see if it's typed in correctly
-        const cleanUsername = name.trim()
+        const cleanUsername = username.trim()
         if (cleanUsername.length < 3 || cleanUsername > 25) {
             return res.status(400).json({
                 success: false,
@@ -32,7 +32,7 @@ const registerUser = async (req, res) => {
         }
 
         if (password.length < 8) {
-            return res.status(400),json({
+            return res.status(400).json({
                 success: false,
                 message: "Password must at least contain 8 characters"
             })
@@ -116,7 +116,7 @@ const loginUser = async (req, res) => {
             })
         }
 
-        const correctPassword = user.comparePassword(password)
+        const correctPassword = await user.comparePassword(password)
         if (!correctPassword) {
             return res.status(401).json({
                 status: false,
@@ -132,7 +132,7 @@ const loginUser = async (req, res) => {
 
         // if successful
         return res.status(200).json({
-            sucess: true,
+            success: true,
             message: "Login successful",
             token,
             user: {
@@ -157,12 +157,12 @@ const getMe = async (req, res) => {
     return res.status(200).json({
         sucess: true,
         user: {
-            id: user._id,
-            username: user.username,
-            email: user.email,
-            xp: user.xp,
-            streak: user.streak,
-            completedLessons: user.completedLessons
+            id: req.user._id,
+            username: req.user.username,
+            email: req.user.email,
+            xp: req.user.xp,
+            streak: req.user.streak,
+            completedLessons: req.user.completedLessons
         }
     })
 }

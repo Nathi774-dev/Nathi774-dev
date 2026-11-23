@@ -69,4 +69,4 @@ const getLessonId = (req, res) => {
     }
 }
 
-model.exports = { getLessonId, getLessons }
+module.exports = { getLessonId, getLessons }

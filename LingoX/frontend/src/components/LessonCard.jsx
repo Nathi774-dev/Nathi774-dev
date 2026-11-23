@@ -11,7 +11,7 @@ export default function LessonCard({ lesson, completed, locked, onClick }) {
                 {locked ? <Lock /> : completed ? <CheckCircle /> : <BookOpen />}
             </div>
             <div className="lesson-content">
-                <span>{lesson.unit}</span>
+                <span>Unit {lesson.order}</span>
                 <h3>{lesson.title}</h3>
                 <p>{lesson.description}</p>
             </div>

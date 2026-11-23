@@ -1,5 +1,6 @@
 
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import {
     BookOpen,
     Globe,
@@ -7,10 +8,14 @@ import {
     CheckCircle
 } from "lucide-react";
 
+import { registerUser, loginUser } from "../services/authService";
 import Input from "../components/Input";
 
 function AuthPage() {
+    const navigate = useNavigate();
+    
     const [mode, setMode] = useState("signup");
+    const [loading, setLoading] = useState(false);
     const [showPassword, setShowPassword] = useState(false);
     const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
@@ -36,7 +41,7 @@ function AuthPage() {
         setMessage("");
     }
 
-    function handleSubmit(e) {
+    async function handleSubmit(e) {
         e.preventDefault();
 
         setError("");
@@ -54,19 +59,42 @@ function AuthPage() {
             }
         }
 
-        // Frontend demonstration only.
-        // Backend authentication will be connected later.
-        setMessage(
-            mode === "signup"
-                ? "Your signup form is valid!"
-                : "Your login form is valid!"
-        );
+        try {
+            setLoading(true);
+            if (mode === "signup") {
+                // register account
+                await registerUser({
+                    username: form.username,
+                    email: form.email,
+                    password: form.password
+                });
+
+                // login automatically after registration
+                await loginUser({ email: form.email, password: form.password })
+            } else {
+                // login in the user if they already have an account
+                await loginUser({ email: form.email, password: form.password });
+            }
+
+            // navigate the dashboard
+            navigate("/", { replace: true });
+        } catch (err) {
+            setError(err.message);
+        } finally {
+            setLoading(false);
+        }
     }
 
     function switchMode(nextMode) {
         setMode(nextMode);
         setError("");
         setMessage("");
+
+        setForm(prev => ({
+            ...prev,
+            email: "",
+            confirmPassword: ""
+        }))
     }
 
     return (

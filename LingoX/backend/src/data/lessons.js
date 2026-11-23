@@ -1,5 +1,5 @@
 
-export const courses = {
+const courses = {
   "en-xh": {
     title: "Learn isiXhosa",
     subtitle: "English to isiXhosa",
@@ -122,3 +122,5 @@ export const courses = {
     ]
   }
 };
+
+module.exports = { courses }

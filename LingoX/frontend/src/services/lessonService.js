@@ -7,15 +7,15 @@ export const getLessons = async (filters = {}) => {
         if (value) {
             params.append(key, value);
         }
+    });
+    
+    const response = await fetch(`${apiURL}/lessons?${params.toString()}`);
+    const data = await response.json();
+    if (!response.ok) {
+        throw new Error(data.message || "Failed to fetch lessons");
+    }
 
-        const response = await fetch(`${apiURL}/lessons?${params.toString()}`);
-        const data = await response.json();
-        if (!response.ok) {
-            throw new Error(data.message || "Failed to fetch lessons");
-        }
-
-        return data.lessons;
-    })
+    return data.lessons;
 }
 
 // fetch an individual lessons with its ID

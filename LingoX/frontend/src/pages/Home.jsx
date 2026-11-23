@@ -9,17 +9,22 @@ import {
   ArrowRight
 } from "lucide-react";
 
+import { courses } from "../utils/utils";
 import Quiz from "../components/Quiz";
 import Header from "../components/Header";
 import Sidebar from "../components/Sidebar";
 import Statsbar from "../components/Statsbar";
 import LessonCard from "../components/LessonCard";
 
-import { courses } from "../data/lessons";
+import { getLessonById, getLessons } from "../services/lessonService";
+import { completeLessons as saveLessonCompletion, getProgress } from "../services/progressService";
 import getSavedValue from "../utils/utils";
 
 function Home() {
-  const [activePage, setActivePage] = useState("Learn");
+  const [activePage, setActivePage] = useState("Learn"); 
+  const [loading, setLoading] = useState(false);
+  const [progressLoading, setProgressLoading] = useState(true);
+  const [progressError, setProgressError] = useState("");
 
   const [direction, setDirection] = useState(() =>
     getSavedValue("lingox-direction", "en-xh")
@@ -38,9 +43,55 @@ function Home() {
   );
 
   const [activeLesson, setActiveLesson] = useState(null);
+  const [lessons, setLessons] = useState([]);
+  const [error, setError] = useState("");
+  const [reloadKey, setReloadKey] = useState(0);
 
   const course = courses[direction];
 
+  // the direction values will be using the backend structure
+  const directionMap = {
+    "en-xh": "english-to-xhosa",
+    "xh-en": "xhosa-to-english"
+  };
+
+  useEffect(() => {
+    const loadProgress = async () => {
+      try {
+        const progress = await getProgress();
+        setXp(progress.xp);
+        setCompleted(progress.completedLessons);
+      } catch (error) {
+        setProgressError(error.message);
+      } finally {
+        setProgressLoading(false);
+      }
+    }
+
+    loadProgress();
+  }, []);
+
+  useEffect(() => {
+    const fetchLessons = async () => {
+      try {
+        setLoading(true);
+        setError("");
+        const data = await getLessons({ direction: directionMap[direction] })
+        console.log("Lessons recieved from backend: ", data);
+        setLessons(data);
+      } catch (err) {
+        console.error("Failed to fetch lessons: ", err);
+        setError(err.message || "Could not fetch lessons");
+        setLessons([]);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    fetchLessons();
+  }, [direction, reloadKey]);
+
+  // save preferences and progress
   useEffect(() => {
     localStorage.setItem("lingox-direction", JSON.stringify(direction));
   }, [direction]);
@@ -60,32 +111,42 @@ function Home() {
   function isLocked(index) {
     if (index === 0) return false;
 
-    const previousLesson = course.lessons[index - 1];
+    const previousLesson = lessons[index - 1];
     console.log(previousLesson)
 
     return !isCompleted(previousLesson.id);
   }
 
-  function finishLesson(score) {
-    if (!activeLesson) return;
-
-    const lessonKey = `${direction}-${activeLesson.id}`;
-
-    if (!completed.includes(lessonKey)) {
-      setCompleted((previous) => [...previous, lessonKey]);
-      setXp((previous) => previous + score * 10);
+  // fetch a full lesson when the user selects it
+  const openLesson = async (lesson) => {
+    try {
+      const fullLesson = await getLessonById(lesson.id);
+      setActiveLesson(fullLesson);
+    } catch (error) {
+      setError(error.message || "Failed to fetch the lesson at your frontend");
     }
-
-    setActiveLesson(null);
   }
 
-  const completedCount = course.lessons.filter((lesson) =>
+  async function finishLesson(score) {
+    if (!activeLesson) return;
+
+    try {
+      setProgressError("");
+      const result = await saveLessonCompletion(activeLesson.id);
+      setXp(result.progress.xp);
+      setCompleted(result.progress.completeLessons);
+      setActiveLesson(null);
+    } catch (error) {
+      setProgressError(error.message);
+    }
+  }
+
+  const completedCount = lessons.filter((lesson) =>
     isCompleted(lesson.id)
   ).length;
 
-  const progress = Math.round(
-    (completedCount / course.lessons.length) * 100
-  );
+  const progress = lessons.length > 0
+    ? Math.round((completedLessons / lessons.length) * 100) : 0;
 
   if (activeLesson) {
     return (
@@ -95,6 +156,10 @@ function Home() {
         onExit={() => setActiveLesson(null)}
       />
     );
+  }
+
+  if (progressLoading) {
+    return <p>Loading your learning progress...</p>
   }
 
   return (
@@ -112,143 +177,164 @@ function Home() {
           streak={streak}
         />
 
-        {activePage === "Learn" && (
-          <>
-            <section className="welcome-section">
-              <div>
-                <span className="eyebrow">YOUR LEARNING JOURNEY</span>
-                <h1>Ready to learn something new?</h1>
-                <p>
-                  {course.subtitle}. Take one lesson at a time.
-                </p>
-              </div>
-
-              <div className="welcome-icon">🌍</div>
-            </section>
-
-            <section className="stats-grid">
-              <Statsbar
-                icon={Zap}
-                title="Total XP"
-                value={xp}
-                description="Experience points"
-                color="#f4b400"
-              />
-
-              <Statsbar
-                icon={Flame}
-                title="Day streak"
-                value={streak}
-                description="Keep learning daily"
-                color="#ff922b"
-              />
-
-              <Statsbar
-                icon={BookOpen}
-                title="Completed"
-                value={completedCount}
-                description="Lessons completed"
-                color="#58cc02"
-              />
-
-              <Statsbar
-                icon={Target}
-                title="Progress"
-                value={`${progress}%`}
-                description="Course completion"
-                color="#3988e8"
-              />
-            </section>
-
-            <section className="course-section">
-              <div className="section-heading">
-                <div>
-                  <span className="eyebrow">YOUR COURSE</span>
-                  <h2>{course.title}</h2>
-                  <p>{course.subtitle}</p>
-                </div>
-
-                <div className="course-progress">
-                  <strong>{progress}%</strong>
-                  <span>Completed</span>
-                </div>
-              </div>
-
-              <div className="progress-track">
-                <div style={{ width: `${progress}%` }} />
-              </div>
-
-              <div className="lesson-list">
-                {course.lessons.map((lesson, index) => (
-                  <LessonCard
-                    key={lesson.id}
-                    lesson={lesson}
-                    completed={isCompleted(lesson.id)}
-                    locked={isLocked(index)}
-                    onClick={() => setActiveLesson(lesson)}
-                  />
-                ))}
-              </div>
-            </section>
-          </>
-        )}
-
-        {activePage === "Lessons" && (
+        {loading && (
           <section className="page-section">
-            <span className="eyebrow">YOUR CURRICULUM</span>
-            <h1>All lessons</h1>
-            <p>Explore your available learning activities.</p>
-
-            <div className="lesson-list">
-              {course.lessons.map((lesson, index) => (
-                <LessonCard
-                  key={lesson.id}
-                  lesson={lesson}
-                  completed={isCompleted(lesson.id)}
-                  locked={isLocked(index)}
-                  onClick={() => setActiveLesson(lesson)}
-                />
-              ))}
-            </div>
+            <p>Loading your lessons...</p>
           </section>
         )}
 
-        {activePage === "Practice" && (
-          <section className="empty-page">
-            <Target size={45} color="#58cc02" />
-            <h1>Practice makes progress!</h1>
-            <p>
-              Additional vocabulary and revision exercises
-              are coming soon.
-            </p>
-            <button
-              className="primary-button"
-              onClick={() => setActivePage("Learn")}
-            >
-              Continue learning <ArrowRight size={18} />
+        {!loading && error && (
+          <section className="page-section">
+            <p>{error}</p>
+            <button className="primary-button" onClick={() => setDirection(current => current + 1)}>
+              Try again.
             </button>
           </section>
         )}
 
-        {activePage === "Leaderboard" && (
-          <section className="empty-page">
-            <Trophy size={45} color="#eab308" />
-            <h1>Leaderboard</h1>
-            <p>
-              Compete with other language learners.
-              Rankings are coming soon.
-            </p>
-          </section>
-        )}
+        {!loading && !error && (
+          <>
+            {activePage === "Learn" && (
+              <>
+                <section className="welcome-section">
+                  <div>
+                    <span className="eyebrow">YOUR LEARNING JOURNEY</span>
+                    <h1>Ready to learn something new?</h1>
+                    <p>
+                      {course.subtitle}. Take one lesson at a time.
+                    </p>
+                  </div>
+    
+                  <div className="welcome-icon">🌍</div>
+                </section>
+    
+                <section className="stats-grid">
+                  <Statsbar
+                    icon={Zap}
+                    title="Total XP"
+                    value={xp}
+                    description="Experience points"
+                    color="#f4b400"
+                  />
+    
+                  <Statsbar
+                    icon={Flame}
+                    title="Day streak"
+                    value={streak}
+                    description="Keep learning daily"
+                    color="#ff922b"
+                  />
+    
+                  <Statsbar
+                    icon={BookOpen}
+                    title="Completed"
+                    value={completedCount}
+                    description="Lessons completed"
+                    color="#58cc02"
+                  />
+    
+                  <Statsbar
+                    icon={Target}
+                    title="Progress"
+                    value={`${progress}%`}
+                    description="Course completion"
+                    color="#3988e8"
+                  />
+                </section>
+    
+                <section className="course-section">
+                  <div className="section-heading">
+                    <div>
+                      <span className="eyebrow">YOUR COURSE</span>
+                      <h2>{course.title}</h2>
+                      <p>{course.subtitle}</p>
+                    </div>
+    
+                    <div className="course-progress">
+                      <strong>{progress}%</strong>
+                      <span>Completed</span>
+                    </div>
+                  </div>
+    
+                  <div className="progress-track">
+                    <div style={{ width: `${progress}%` }} />
+                  </div>
+    
+                  <div className="lesson-list">
+                    {lessons.length > 0 ? (
+                      lessons.map((lesson, index) => (
+                        <LessonCard
+                          key={lesson.id}
+                          lesson={lesson}
+                          completed={isCompleted(lesson.id)}
+                          locked={isLocked(index)}
+                          onClick={() => openLesson(lesson)}
+                        />
+                    ))) : (
+                      <p>No lessons are available for this course yet.</p>
+                    )}
+                  </div>
+                </section>
+              </>
+            )}
+            {activePage === "Lessons" && (
+              <section className="page-section">
+                <span className="eyebrow">YOUR CURRICULUM</span>
+                <h1>All lessons</h1>
+                <p>Explore your available learning activities.</p>
 
-        {activePage === "Profile" && (
-          <section className="empty-page">
-            <User size={45} color="#58cc02" />
-            <h1>Your learner profile</h1>
-            <p>Total XP earned: {xp}</p>
-            <p>Lessons completed: {completedCount}</p>
-            <p>Current course: {course.title}</p>
-          </section>
+                <div className="lesson-list">
+                  {lessons.map((lesson, index) => (
+                    <LessonCard
+                      key={lesson.id}
+                      lesson={lesson}
+                      completed={isCompleted(lesson.id)}
+                      locked={isLocked(index)}
+                      onClick={() => openLesson(lesson)}
+                    />
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {activePage === "Practise" && (
+              <section className="empty-page">
+                <Target size={45} color="#58cc02" />
+                <h1>Practice makes progress!</h1>
+                <p>
+                  Additional vocabulary and revision exercises
+                  are coming soon.
+                </p>
+                <button
+                  className="primary-button"
+                  onClick={() => setActivePage("Learn")}
+                >
+                  Continue learning <ArrowRight size={18} />
+                </button>
+              </section>
+            )}
+
+            {activePage === "Leaderboard" && (
+              <section className="empty-page">
+                <Trophy size={45} color="#eab308" />
+                <h1>Leaderboard</h1>
+                <p>
+                  Compete with other language learners.
+                  Rankings are coming soon.
+                </p>
+              </section>
+            )}
+
+            {activePage === "Profile" && (
+              <section className="empty-page">
+                <User size={45} color="#58cc02" />
+                <h1>Your learner profile</h1>
+                <p>Total XP earned: {xp}</p>
+                <p>Lessons completed: {completedCount}</p>
+                <p>Current course: {course.title}</p>
+              </section>
+            )}
+          </>
         )}
       </main>
     </div>
