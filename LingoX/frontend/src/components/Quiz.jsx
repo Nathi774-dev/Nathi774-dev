@@ -3,19 +3,20 @@ import { CheckCircle, XCircle, ArrowRight } from "lucide-react";
 import { submitExercise } from "../services/exercisesService";
 
 export default function Quiz({ lesson, onComplete, onExit }) {
-    const questions = lesson.exercises || [];
+    const questions = lesson.questions || [];
 
     const [current, setCurrent] = useState(0);
     const [selected, setSelected] = useState("");
     const [feedback, setFeedback] = useState(null);
-    const [submitting, setSubmitting] = useState(null);
+    const [submitting, setSubmitting] = useState(false);
     const [checked, setChecked] = useState(false);
     const [score, setScore] = useState(0);
     const [error, setError] = useState("");
+    const [completing, setCompleting] = useState(false);
 
     const question = questions[current];
 
-    if (!question.length) {
+    if (questions.length === 0) {
         return (
             <div className="quiz-overlay">
                 <div className="quiz-box">
@@ -33,12 +34,22 @@ export default function Quiz({ lesson, onComplete, onExit }) {
     const correct = feedback?.isCorrect === true;
 
     async function checkAnswer() {
-        if (!selected || checked || submitting) return;
+        console.log("Check answer clicked");
+
+        console.log("Selected:", selected);
+        console.log("Question index:", current);
+        console.log("Lesson:", lesson.id);
+        console.log("Direction:", lesson.direction);
+
+        if (submitting || !checked || selected) {
+            console.log("Submission stopped by validation");
+            return;
+        };
         
         try {
             setSubmitting(true);
             setError("");
-            const result = await submitExercise(question.id, selected);
+            const result = await submitExercise(lesson.id, current, selected, lesson.direction);
             setFeedback(result);
             setChecked(true);
 
@@ -52,11 +63,20 @@ export default function Quiz({ lesson, onComplete, onExit }) {
         }
     }
 
-    function nextQuestion() {
-        if (!checked) return;
+    async function nextQuestion() {
+        if (!checked || completing) return;
 
         if (finished) {
-            onComplete(score);
+            try {
+                setCompleting(true);
+                setError("");
+                await onComplete(score);
+            } catch (err) {
+                console.error(err.message || "Failed to complete lesson.");
+            } finally {
+                setCompleting(false);
+            }
+
             return;
         }
         setCurrent(prev => prev + 1);
@@ -83,9 +103,10 @@ export default function Quiz({ lesson, onComplete, onExit }) {
                 </p>
                 <h2>{question.question}</h2>
                 <div className="answer-options">
-                    {question.options.map((option) => (
+                    {question.options.map((option, index) => (
                         <button 
                             type="button"
+                            key={index}
                             disabled={checked}
                             className={
                                 `answer-option ${selected === option ? "selected" : ""} ${
@@ -122,15 +143,17 @@ export default function Quiz({ lesson, onComplete, onExit }) {
                 <button 
                     className="primary-button quiz-submit" 
                     onClick={checked ? nextQuestion : checkAnswer} 
-                    disabled={!selected && checked}
+                    disabled={submitting || completing || (!selected && !checked)}
                 >
                     {submitting 
                         ? "Checking..."
-                        : checked 
-                            ? finished 
-                                ? "Finish Lesson"
-                                : "Continue"
-                            : "Check answer"
+                        : completing
+                            ? "Saving lesson..."
+                            : checked 
+                                ? finished
+                                    ? "Finish lesson"
+                                    : "Continue"
+                                : "Check answer"
                     }
                     <ArrowRight size={19} />
                 </button>

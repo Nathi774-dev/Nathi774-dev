@@ -15,7 +15,7 @@ const registerUser = async (req, res) => {
 
         // 2. Validate each input field to see if it's typed in correctly
         const cleanUsername = username.trim()
-        if (cleanUsername.length < 3 || cleanUsername > 25) {
+        if (cleanUsername.length < 3 || cleanUsername.length > 25) {
             return res.status(400).json({
                 success: false,
                 message: "Username must be between 3 and 25 characters long"
@@ -26,7 +26,7 @@ const registerUser = async (req, res) => {
         const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
         if (!emailRegex.test(cleanEmail)) {
             return res.status(400).json({
-                success: true,
+                success: false,
                 message: "Please provide a valid email address"
             })
         }
@@ -130,6 +130,9 @@ const loginUser = async (req, res) => {
             { expiresIn: process.env.JWT_EXPIRES_IN }
         )
 
+        // to verify that the JWT scret is loaded
+        console.log("JWT loaded: ", Boolean(process.env.JWT_SECRET))
+
         // if successful
         return res.status(200).json({
             success: true,
@@ -155,7 +158,7 @@ const loginUser = async (req, res) => {
 
 const getMe = async (req, res) => {
     return res.status(200).json({
-        sucess: true,
+        success: true,
         user: {
             id: req.user._id,
             username: req.user.username,

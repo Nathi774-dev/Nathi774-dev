@@ -19,8 +19,8 @@ export const getLessons = async (filters = {}) => {
 }
 
 // fetch an individual lessons with its ID
-export const getLessonById = async (id) => {
-    const response = await fetch(`${apiURL}/lessons/${id}`);
+export const getLessonById = async (id, direction) => {
+    const response = await fetch(`${apiURL}/lessons/${id}?direction=${direction}`);
     const data = await response.json();
     if (!response.ok) {
         throw new Error(data.message || "Failed to fetch the lesson")

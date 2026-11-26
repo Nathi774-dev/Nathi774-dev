@@ -659,3 +659,152 @@
         animation-duration: 0.01ms !important;
     }
 }
+
+
+/* Quiz overlay */
+.quiz-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(0, 0, 0, 0.65);
+}
+
+.quiz-box {
+    position: relative;
+    width: 100%;
+    max-width: 600px;
+    padding: 32px;
+    background: #fff;
+    border-radius: 20px;
+}
+
+/* Exit button */
+.exit-button {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    border: none;
+    background: transparent;
+    font-size: 22px;
+    cursor: pointer;
+}
+
+/* Progress */
+.quiz-progress {
+    height: 8px;
+    margin-bottom: 24px;
+    overflow: hidden;
+    background: #e5e7eb;
+    border-radius: 20px;
+}
+
+.quiz-progress div {
+    height: 100%;
+    background: #58cc02;
+    border-radius: 20px;
+    transition: width 0.3s ease;
+}
+
+.quiz-counter {
+    color: #777;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.quiz-box h2 {
+    margin-bottom: 24px;
+    font-size: 25px;
+}
+
+/* Answer options */
+.answer-options {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 24px;
+}
+
+.answer-option {
+    padding: 14px;
+    border: 2px solid #e5e7eb;
+    border-radius: 12px;
+    background: white;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.2s ease;
+}
+
+.answer-option:hover:not(:disabled) {
+    background: #f5fceF;
+    border-color: #58cc02;
+}
+
+.answer-option.selected {
+    border-color: #58cc02;
+    background: #edffdf;
+}
+
+.answer-option.correct {
+    border-color: #58cc02;
+    background: #d9f7c5;
+}
+
+.answer-option.incorrect {
+    border-color: #ff4b4b;
+    background: #ffe1e1;
+}
+
+.answer-option:disabled {
+    cursor: default;
+}
+
+/* Feedback */
+.answer-feedback {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    padding: 16px;
+    margin-bottom: 20px;
+    border-radius: 12px;
+}
+
+.answer-feedback.success {
+    background: #e5f8dc;
+    color: #267500;
+}
+
+.answer-feedback.error {
+    background: #ffe5e5;
+    color: #c62828;
+}
+
+.answer-feedback p {
+    margin-top: 6px;
+}
+
+/* Main quiz button */
+.quiz-submit {
+    width: 100%;
+}
+
+/* To prevent blue text highlighting when accidently selecting text */
+.quiz-box {
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+/* To improve the style of the disabled button */
+.quiz-submit:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.quiz-submit:not(:disabled) {
+    opacity: 1;
+    cursor: pointer;
+}

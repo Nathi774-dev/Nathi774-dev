@@ -1,18 +1,25 @@
 const apiURL = import.meta.env.VITE_API_URL;
 
-export const submitExercise = async (exerciseId, answer) => {
+export const submitExercise = async (lessonId, questionIndex, answer, direction) => {
     const token = localStorage.getItem("lingox-token");
     if (!token) {
         throw new Error("Please log in before submitting an answer");
     }
 
-    const response = await fetch(`${apiURL}/exercises/${exerciseId}/submit`, {
+    console.log("Exercise submission:", {
+        lessonId,
+        questionIndex,
+        answer,
+        direction
+    });
+
+    const response = await fetch(`${apiURL}/exercises/${lessonId}/submit`, {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
             Authorization: `Bearer ${token}`
         },
-        body: JSON.stringify({ answer })
+        body: JSON.stringify({ questionIndex, answer, direction })
     });
 
     const data = await response.json();

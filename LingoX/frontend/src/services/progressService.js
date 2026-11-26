@@ -18,13 +18,13 @@ export const getProgress = async () => {
 
 export const completeLessons = async (lessonId) => {
     const token = localStorage.getItem("lingox-token");
-    const response = await fetch(`${apiURL}/progres/complete`, {
+    const response = await fetch(`${apiURL}/progress/complete`, {
         method: "POST",
         headers: {
             "Content-Type": "application/json",
             Authorization: `Bearer ${token}`
         },
-        body: JSON.stringify({ lessonId })
+        body: JSON.stringify({ lessonId, direction })
     });
 
     

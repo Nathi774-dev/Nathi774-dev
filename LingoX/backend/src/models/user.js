@@ -27,15 +27,23 @@ const userSchema = mongoose.Schema({
         type: Number,
         default: 0
     },
+    longestStreak: {
+        type: Number,
+        default: 0
+    },
+    lastActivityDate: {
+        type: String,
+        default: null
+    },
     streak: {
         type: Number,
         default: 0
     },
-    completedLessons: {
+    completeLessons: {
         type: [String],
         default: []
     }
-}, { timestamp: true })
+}, { timestamps: true })
 
 // Hash the password before saving
 userSchema.pre("save", async function () {

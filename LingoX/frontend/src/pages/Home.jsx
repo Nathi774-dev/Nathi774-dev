@@ -26,17 +26,17 @@ function Home() {
   const [progressLoading, setProgressLoading] = useState(true);
   const [progressError, setProgressError] = useState("");
 
-  const [direction, setDirection] = useState(() =>
-    getSavedValue("lingox-direction", "en-xh")
-  );
+  const [direction, setDirection] = useState(() => {
+    const savedDirection = getSavedValue("lingox-direction", "en-xh");
+    return ["en-xh", "xh-en"].includes(savedDirection) ? savedDirection : "en-xh";
+  });
 
   const [xp, setXp] = useState(() =>
     getSavedValue("lingox-xp", 0)
   );
 
-  const [streak] = useState(() =>
-    getSavedValue("lingox-streak", 1)
-  );
+  const [streak, setStreak] = useState(0);
+  const [longestStreak, setLongestStreak] = useState(0);
 
   const [completed, setCompleted] = useState(() =>
     getSavedValue("lingox-completed", [])
@@ -55,12 +55,19 @@ function Home() {
     "xh-en": "xhosa-to-english"
   };
 
+  console.log("Current direction: ", direction);
+  console.log("Mapped direction: ", directionMap[direction]);
+
   useEffect(() => {
     const loadProgress = async () => {
       try {
         const progress = await getProgress();
-        setXp(progress.xp);
-        setCompleted(progress.completedLessons);
+        setStreak(progress.streak);
+        setXp(progress.xp ?? 0);
+        setLongestStreak(progress.longestStreak);
+        const completedLessons = progress.completedLessons ?? [];
+        setCompleted(Array.isArray(completedLessons) ? completedLessons : []);
+
       } catch (error) {
         setProgressError(error.message);
       } finally {
@@ -104,8 +111,12 @@ function Home() {
     localStorage.setItem("lingox-completed", JSON.stringify(completed));
   }, [completed]);
 
+  useEffect(() => {
+    localStorage.setItem("lingox-streak", JSON.stringify(streak))
+  }, [streak])
+
   function isCompleted(lessonId) {
-    return completed.includes(`${direction}-${lessonId}`);
+    return Array.isArray(completed) && completed.includes(`${direction}-${lessonId}`);
   }
 
   function isLocked(index) {
@@ -117,11 +128,16 @@ function Home() {
     return !isCompleted(previousLesson.id);
   }
 
+  // for debugging purposes
+  console.log("Direction:", direction);
+  console.log("Direction type:", typeof direction);
+  console.log("Saved direction:", localStorage.getItem("lingox-direction"));
+
   // fetch a full lesson when the user selects it
   const openLesson = async (lesson) => {
     try {
-      const fullLesson = await getLessonById(lesson.id);
-      setActiveLesson(fullLesson);
+      const fullLesson = await getLessonById(lesson.id, directionMap[direction]);
+      setActiveLesson({ ...fullLesson, direction });
     } catch (error) {
       setError(error.message || "Failed to fetch the lesson at your frontend");
     }
@@ -132,12 +148,16 @@ function Home() {
 
     try {
       setProgressError("");
-      const result = await saveLessonCompletion(activeLesson.id);
+      const result = await saveLessonCompletion(activeLesson.id, activeLesson.direction);
       setXp(result.progress.xp);
-      setCompleted(result.progress.completeLessons);
-      setActiveLesson(null);
+
+      setCompleted(result.progress.completedLessons);
+      setStreak(result.progress.streak);
+      setActiveLesson(null)
     } catch (error) {
+      console.error("Lesson submission error: ", error);
       setProgressError(error.message);
+      throw error;
     }
   }
 
@@ -146,7 +166,7 @@ function Home() {
   ).length;
 
   const progress = lessons.length > 0
-    ? Math.round((completedLessons / lessons.length) * 100) : 0;
+    ? Math.round((completedCount / lessons.length) * 100) : 0;
 
   if (activeLesson) {
     return (
@@ -186,7 +206,7 @@ function Home() {
         {!loading && error && (
           <section className="page-section">
             <p>{error}</p>
-            <button className="primary-button" onClick={() => setDirection(current => current + 1)}>
+            <button className="primary-button" onClick={() => setReloadKey(current => current + 1)}>
               Try again.
             </button>
           </section>

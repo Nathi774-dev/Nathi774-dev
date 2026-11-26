@@ -17,7 +17,7 @@ const protect = async (req, res, next) => {
             process.env.JWT_SECRET
         )
 
-        const user = await User.findOne(decoded.id)
+        const user = await User.findById(decoded.id)
         if (!user) {
             return res.status(401).json({
                 status: false,
