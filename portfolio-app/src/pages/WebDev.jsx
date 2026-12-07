@@ -13,13 +13,21 @@ import imaeapiPic1 from "../assets/images/WebDev/Screenshot (44).png";
 import imaeapiPic2 from "../assets/images/WebDev/Screenshot (45).png";
 import imaeapiPic3 from "../assets/images/WebDev/Screenshot (46).png";
 
-// The AI Job tracker (SaaS application)
-import aiJobTrackerVid from "../assets/Videos/WebDev";
-import jobTrackerPic1 from "../assets/images/WebDev";
-import jobTrackerPic2 from "../assets/images/WebDev";
-import jobTrackerPic3 from "../assets/images/WebDev";
+// LingoX (Language learning platform)
 
-function WebDev(){
+// Restuarant website
+import restuarantAppPic1 from "../assets/images/WebDev/restuarant-app.png";
+import restuarantAppPic2 from "../assets/images/WebDev/restuarant-app_2.png";
+import restuarantAppPic3 from "../assets/images/WebDev/restuarant-app_3.png";
+import restuarantAppVideo from "../assets/Videos/WebDev/restuarant-app_1.mp4";
+
+// The AI Job tracker (SaaS application)
+import aiJobTrackerVid from "../assets/Videos/WebDev/AI-Job-Tracker_showcase.mp4";
+import jobTrackerPic1 from "../assets/images/WebDev/AIJobTracker1.png";
+import jobTrackerPic2 from "../assets/images/WebDev/AIJobTracker2.png";
+import jobTrackerPic3 from "../assets/images/WebDev/AIJobTracker3.png";
+
+function WebDev() {
     const projects = [
         {
             title: "Image uploading API",
@@ -36,7 +44,21 @@ function WebDev(){
             tech: ["Python","FastAPI", "PostgresSQL", "AI Integration", "React"],
             video: aiJobTrackerVid,
             gallery: [jobTrackerPic1, jobTrackerPic2, jobTrackerPic3]
+        },
+        {
+            title: "Restuarant Website demo",
+            desc: "I created a website for a made-up restuarant that helps customers order their favourite meals online.",
+            link: "https://github.com/Nathi774-dev/Nathi774-dev/tree/web-development/restuarant-app",
+            tech: ['NodeJS', 'React', 'Payment integration (PayFast)', 'MongoDB Atlas'],
+            video: restuarantAppVideo,
+            gallery: [restuarantAppPic1, restuarantAppPic2, restuarantAppPic3]
         }
+        // {
+        //     title: "LingoX",
+        //     desc: "A language training website for learners who are struggling or who don't know their South African languages",
+        //     link: "https://github.com/Nathi774-dev/Nathi774-dev/tree/web-development/LingoX",
+        //     tech: ["NodeJS", "React", "MongoDB Atlas", "OpenAI API"]
+        // }
     ];
 
     return (
